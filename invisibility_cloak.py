@@ -3,49 +3,36 @@ import numpy as np
 import sys
 import platform
 
-# -----------------------
-# User settings
-# -----------------------
-CAM_INDEX = 0            # Try 0, 1, 2 if the wrong camera opens
-MIRROR = True            # Mirror the preview horizontally
+CAM_INDEX = 0            
+MIRROR = True            
 WIN_NAME = "🧙 Invisibility Cloak"
-SHOW_HSV = False         # Toggle with 'h'
-CURRENT_COLOR = "red"    # 'red', 'blue', or 'green'
+SHOW_HSV = False         
+CURRENT_COLOR = "red"    
 
-# Some systems (Windows) work more reliably with the DirectShow backend
 BACKEND = cv2.CAP_DSHOW if platform.system() == "Windows" else 0
 
-# -----------------------
-# Utility: Trackbars
-# -----------------------
 def nothing(_):
     pass
 
 def init_hsv_window():
     cv2.namedWindow("HSV Controls", cv2.WINDOW_AUTOSIZE)
-    # Range 1
     cv2.createTrackbar("H1 min", "HSV Controls", 0, 180, nothing)
     cv2.createTrackbar("S1 min", "HSV Controls", 120, 255, nothing)
     cv2.createTrackbar("V1 min", "HSV Controls", 70, 255, nothing)
     cv2.createTrackbar("H1 max", "HSV Controls", 10, 180, nothing)
     cv2.createTrackbar("S1 max", "HSV Controls", 255, 255, nothing)
     cv2.createTrackbar("V1 max", "HSV Controls", 255, 255, nothing)
-    # Range 2
     cv2.createTrackbar("H2 min", "HSV Controls", 170, 180, nothing)
     cv2.createTrackbar("S2 min", "HSV Controls", 120, 255, nothing)
     cv2.createTrackbar("V2 min", "HSV Controls", 70, 255, nothing)
     cv2.createTrackbar("H2 max", "HSV Controls", 180, 180, nothing)
     cv2.createTrackbar("S2 max", "HSV Controls", 255, 255, nothing)
     cv2.createTrackbar("V2 max", "HSV Controls", 255, 255, nothing)
-    # Morphology
     cv2.createTrackbar("Kernel", "HSV Controls", 3, 15, nothing)   # odd values better: 3,5,7...
     cv2.createTrackbar("Dilate", "HSV Controls", 1, 10, nothing)
 
 def set_preset(color):
-    """
-    Set HSV sliders to a good starting preset for the given color.
-    We use two ranges so 'red' (which wraps the hue wheel) works well.
-    """
+    
     presets = {
         "red":  {
             "r1": (0, 120, 70, 10, 255, 255),
@@ -110,9 +97,6 @@ def read_hsv_ranges():
 
     return (lower1, upper1, lower2, upper2, kernel, dilate_iter)
 
-# -----------------------
-# Camera init
-# -----------------------
 cap = cv2.VideoCapture(CAM_INDEX, BACKEND)
 if not cap.isOpened():
     # Try without backend hint
@@ -121,11 +105,9 @@ if not cap.isOpened():
     print("❌ Could not open webcam. Try changing CAM_INDEX (0/1/2) or close other apps using the camera.")
     sys.exit(1)
 
-# Optional: try to set a decent resolution
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
 
-# HSV controls window (hidden by default)
 init_hsv_window()
 set_preset(CURRENT_COLOR)
 if not SHOW_HSV:
@@ -145,7 +127,6 @@ while True:
 
     display = frame.copy()
 
-    # Instructions overlay
     cv2.putText(display, f"[b] capture background   [1] red  [2] blue  [3] green   [h] HSV sliders   [q] quit",
                 (12, 28), font, 0.6, (255, 255, 255), 2, cv2.LINE_AA)
 
@@ -167,7 +148,7 @@ while True:
             SHOW_HSV = True
             init_hsv_window(); set_preset(CURRENT_COLOR)
         elif key == ord('b'):
-            # Capture a few frames to stabilize exposure
+           
             for _ in range(20):
                 ok, bg = cap.read()
                 if not ok:
@@ -181,14 +162,12 @@ while True:
             cv2.waitKey(300)
         continue
 
-    # We have a background; do cloak effect
+    
     hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
-
-    # Read sliders (or defaults if window is closed)
     try:
         lower1, upper1, lower2, upper2, ksz, dil_iter = read_hsv_ranges()
     except cv2.error:
-        # If window closed, use sensible default for current color
+        
         init_hsv_window()
         set_preset(CURRENT_COLOR)
         lower1, upper1, lower2, upper2, ksz, dil_iter = read_hsv_ranges()
@@ -199,16 +178,14 @@ while True:
     mask2 = cv2.inRange(hsv, lower2, upper2)
     mask = cv2.bitwise_or(mask1, mask2)
 
-    # Clean mask
+   
     kernel = np.ones((ksz, ksz), np.uint8)
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=1)
     if dil_iter > 0:
         mask = cv2.dilate(mask, kernel, iterations=dil_iter)
 
-    # Invert for non-cloak area
     mask_inv = cv2.bitwise_not(mask)
 
-    # Replace cloak area with background
     cloak_area = cv2.bitwise_and(background, background, mask=mask)
     rest = cv2.bitwise_and(frame, frame, mask=mask_inv)
     output = cv2.add(cloak_area, rest)
@@ -232,7 +209,7 @@ while True:
         SHOW_HSV = True
         init_hsv_window(); set_preset(CURRENT_COLOR)
     elif key == ord('b'):
-        # Re-capture background (move out of frame!)
+       
         for _ in range(20):
             ok, bg = cap.read()
             if not ok:
