@@ -5,7 +5,7 @@ import platform
 
 CAM_INDEX = 0            
 MIRROR = True            
-WIN_NAME = "🧙 Invisibility Cloak"
+WIN_NAME = "Invisibility Cloak"
 SHOW_HSV = False         
 CURRENT_COLOR = "red"    
 
@@ -102,7 +102,7 @@ if not cap.isOpened():
     # Try without backend hint
     cap = cv2.VideoCapture(CAM_INDEX)
 if not cap.isOpened():
-    print("❌ Could not open webcam. Try changing CAM_INDEX (0/1/2) or close other apps using the camera.")
+    print("Could not open webcam. Try changing CAM_INDEX (0/1/2) or close other apps using the camera.")
     sys.exit(1)
 
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
@@ -119,7 +119,7 @@ font = cv2.FONT_HERSHEY_SIMPLEX
 while True:
     ok, frame = cap.read()
     if not ok:
-        print("⚠️ Failed to read frame from camera.")
+        print("Failed to read frame from camera.")
         break
 
     if MIRROR:
@@ -156,7 +156,7 @@ while True:
                 if MIRROR:
                     bg = cv2.flip(bg, 1)
             background = bg.copy()
-            cv2.putText(display, "Background captured ✅",
+            cv2.putText(display, "Background captured",
                         (12, 88), font, 0.7, (0, 200, 0), 2, cv2.LINE_AA)
             cv2.imshow(WIN_NAME, display)
             cv2.waitKey(300)
